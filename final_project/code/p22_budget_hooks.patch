@@ -1,0 +1,65 @@
+--- a/view_planning/p22_causal_runtime.py
++++ b/view_planning/p22_causal_runtime.py
+@@ -82,7 +82,8 @@
+                  planner: PlannerAdapter, executor: ExecutorAdapter,
+                  limits: MotionLimits, clock_ns: Callable[[], int] = time.monotonic_ns,
+                  motion_timeout_ns: int = 60_000_000_000,
+-                 boundary_stop_provider: Callable[[], BoundaryStopRequest | None] | None = None):
++                 boundary_stop_provider: Callable[[], BoundaryStopRequest | None] | None = None,
++                 execution_budget=None):
+         if not run_id:
+             raise ValueError("P22 RUN_ID is required")
+         if motion_timeout_ns <= 0:
+@@ -97,6 +98,7 @@
+         self.clock_ns = clock_ns
+         self.motion_timeout_ns = int(motion_timeout_ns)
+         self.boundary_stop_provider = boundary_stop_provider
++        self.execution_budget = execution_budget
+         declared = (
+             (profile.sensor_adapter, sensor.backend_id),
+             (profile.mapper_adapter, mapper.backend_id),
+@@ -265,6 +267,11 @@
+                 route_failed = False
+                 for route_index, candidate_id in enumerate(route_ids):
+                     candidate = candidate_by_id[candidate_id]
++                    if self.execution_budget is not None and not self.execution_budget.admit(
++                            plan, route_index, current_observation):
++                        return self._result("blocked", "execution_budget_prefix_stop",
++                                            active_motion_count, observations, states, plans,
++                                            feedback_rows, events, failed_stage="")
+                     failed_stage = "reachability"
+                     certificate = self.executor.check_reachability(plan, candidate)
+                     self._validate_reachability(
+@@ -350,6 +357,8 @@
+                     next_state = self.mapper.update(next_observation, current_state)
+                     self._validate_mapper_state(next_state, next_observation,
+                                                 current_state)
++                    if self.execution_budget is not None:
++                        self.execution_budget.complete(next_index)
+                     current_state = next_state
+                     current_observation = next_observation
+                     states.append(current_state)
+--- a/scripts/run_p22_active_mapper.py
++++ b/scripts/run_p22_active_mapper.py
+@@ -547,6 +547,9 @@
+             run_id, backend_profile, sensor, PersistedMapper(), PersistedPlanner(), executor,
+             limits, motion_timeout_ns=int(cfg.get("motion_timeout_ns", 60_000_000_000)),
+             boundary_stop_provider=lambda: read_resource_boundary_request(run, run_id),
++            execution_budget=(__import__("view_planning.p22_execution_budget",
++                fromlist=["ExecutionBudget"]).ExecutionBudget(run, cfg["execution_budget"])
++                if "execution_budget" in cfg else None),
+         )
+         max_observations = int(cfg["max_observations"])
+         if max_observations < 2:
+@@ -582,6 +585,11 @@
+             terminal_path = record_path(run, "active_decisions", terminal_index)
+             if not terminal_path.exists():
+                 terminal_plan = result.plans[-1] if result.plans else None
++                # A budget stop may occur inside an older frozen route.
++                # There is no new plan bound to this terminal map.
++                if (reason == "execution_budget_prefix_stop" and terminal_plan is not None
++                        and terminal_plan.map_version != terminal_index):
++                    terminal_plan = None
+                 terminal_action = {}
+                 terminal_official_path = None
+                 if terminal_plan is not None:
