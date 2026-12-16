@@ -20,7 +20,7 @@ def main():
             raise ValueError("all runs require audited quality")
     labels = {"fixed_q75": "Fixed q75", "previous_residual": "Previous", "risk_aware": "Risk-aware"}
     lines = [r"\begin{table*}[t]", r"\centering\small",
-             r"\caption{Actual online stops under predeclared motion-wall caps. Active views exclude the initial observation. Depth RMSE and mask IoU are means over eight held-out views per terminal map. Elapsed time is the mapper-loop interval, including sensing and mapping but excluding launch and preflight. One run per cell.}",
+             r"\caption{Actual online stops under predeclared motion-wall caps. Active views exclude the initial observation. Depth RMSE, mask IoU and target-depth coverage are means over eight held-out views per terminal map. Elapsed time is the mapper-loop interval, including sensing and mapping but excluding launch and preflight. One run per cell.}",
              r"\label{tab:online}", r"\setlength{\tabcolsep}{3.5pt}",
              r"\begin{tabular}{@{}llrrrrrrrr@{}}", r"\toprule",
              r"Object & Gate & Cap (s) & Motion (s) & Overrun (s) & Views & Loop (s) & RMSE (mm) & IoU & Coverage \\", r"\midrule"]
@@ -54,3 +54,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
