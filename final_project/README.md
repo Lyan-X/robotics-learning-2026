@@ -1,16 +1,35 @@
-# ObjSplat course analysis
+# ObjSplat execution-budget study
 
-The course paper studies execution-aware budget admission on saved FR3/turntable simulation traces. The accompanying course artifact contains the frozen inputs. This repository contains analysis code.
+This repository contains the analysis code and a causal motion-budget
+predictor used in the course study. The predictor preserves the upstream
+view scoring and route order. It estimates motion wall time from nominal
+quintic duration, a calibrated time scale and the previous correction residual.
+The risk-aware variant adds an exponentially updated error scale. This is a
+soft admission rule and does not guarantee a hard time cap.
 
-From the project directory, install Python 3.9 or newer and the dependencies in code/requirements.txt. Extract the course artifact's evidence into the matching paths, then run
+## Analysis
 
-```powershell
-python code/build_results.py
-python code/execution_budget_replay.py
-python code/analyze_residual_correlation.py
-python code/build_visual_evidence.py
+Python 3.9 or newer is required. From `final_project/`, the historical replay
+can be regenerated from the course evidence package after placing its
+`experiments/evidence/raw/execution_budget/` directory at the same path here.
+
+```text
+python code/test_p22_execution_budget.py
+python code/risk_budget_study.py --project-root .
+python code/audit_online_results.py --evidence path/to/online_evidence
 ```
 
-The budget replay compares fixed, adaptive and previous-residual forecasts using leave-one-run-out calibration. The previous-residual comparison is exploratory. It has 0.960 s pooled MAE and zero overruns in 12 dependent retrospective scenarios. No online stopping or replanning was performed.
+The last command expects the course evidence package's online summary, frozen
+calibration, event ledgers, manifests, configuration, metrics and evaluation
+reports. The script checks the causal gate decisions and provenance hashes.
+The optional plotting scripts use Matplotlib and Pillow. `execution_budget_replay.py`
+is the shared historical trace reader.
 
-The visual script uses archived simulator images and camera positions. Optional extraction requires the original simulator output directory and the argument --extract-root. The project-specific simulator integration and full run outputs are not included here. Upstream ObjSplat is at https://github.com/Li-Yuetao/ObjSplat.
+## Simulation scope
+
+The project-specific Isaac Sim integration and assets are not distributed in
+this repository. Online reproduction requires the lab's pinned ActiveScan-RL
+P22 integration, the upstream ObjSplat implementation, and the configured GPU
+environment. The predictor exposes `admit` and `complete` hooks for the
+causal loop. Upstream ObjSplat is at https://github.com/Li-Yuetao/ObjSplat.
+The code does not reproduce the complete simulator from this repository alone.
