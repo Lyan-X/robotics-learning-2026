@@ -63,3 +63,17 @@
                  terminal_action = {}
                  terminal_official_path = None
                  if terminal_plan is not None:
+--- a/scripts/launch_p22_online_active_loop.sh
++++ b/scripts/launch_p22_online_active_loop.sh
+@@ -549,4 +549,10 @@
+ execution_semantics=config.get("execution_semantics", "")
+ status=classify_final_run_status(evidence_ok,reason,isaac_rc,mapper_rc,isaac.get("status"),mapper.get("status"),
+                                 execution_semantics=execution_semantics)
++# A deliberate, audited budget stop is a partial route.
++if (evidence_ok and reason == "execution_budget_prefix_stop"
++        and (isaac_rc, mapper_rc) == (0, 1)
++        and isaac.get("status") == mapper.get("status") == "partial"
++        and (r/"execution_budget/events.jsonl").is_file()):
++    status="partial"
+ causal=mapper.get("causal_loop") or {}
+
