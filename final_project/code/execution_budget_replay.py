@@ -30,12 +30,19 @@ METHODS = (
     "fixed_q75_reserve",
     "adaptive_ewma",
     "adaptive_ewma_floor",
+    "scale_only_ewma",
+    "residual_only_ewma",
+    "previous_residual",
 )
+PLOT_METHODS = METHODS[:4]
 METHOD_LABELS = {
     "nominal_no_reserve": "Nominal",
     "fixed_q75_reserve": "Fixed q75",
     "adaptive_ewma": "Adaptive EWMA",
     "adaptive_ewma_floor": "Adaptive + floor",
+    "scale_only_ewma": "Scale only",
+    "residual_only_ewma": "Residual only",
+    "previous_residual": "Previous residual",
 }
 RUNS = {
     "20261128T030544Z_p22_online_bunny_matte_fixed_r06": ("Bunny", "Fixed"),
@@ -222,6 +229,7 @@ def predictions_for_run(test_rows: List[dict], train_rows: List[dict]) -> List[d
     adaptive_reserve = correction_reserve
     floor_scale = wall_scale
     floor_reserve = correction_reserve
+    previous_reserve = correction_reserve
     result = []
     for action in test_rows:
         estimates = {
@@ -229,6 +237,9 @@ def predictions_for_run(test_rows: List[dict], train_rows: List[dict]) -> List[d
             "fixed_q75_reserve": wall_scale * (action["nominal"] + correction_reserve),
             "adaptive_ewma": adaptive_scale * (action["nominal"] + adaptive_reserve),
             "adaptive_ewma_floor": floor_scale * (action["nominal"] + floor_reserve),
+            "scale_only_ewma": adaptive_scale * (action["nominal"] + correction_reserve),
+            "residual_only_ewma": wall_scale * (action["nominal"] + adaptive_reserve),
+            "previous_residual": wall_scale * (action["nominal"] + previous_reserve),
         }
         for method, predicted in estimates.items():
             signed = predicted - action["wall"]
@@ -248,6 +259,7 @@ def predictions_for_run(test_rows: List[dict], train_rows: List[dict]) -> List[d
             })
         observed_scale = action["wall"] / action["sim"]
         observed_extra = action["extra"]
+        previous_reserve = observed_extra
         adaptive_scale = (1.0 - EMA_ALPHA) * adaptive_scale + EMA_ALPHA * observed_scale
         adaptive_reserve = (1.0 - EMA_ALPHA) * adaptive_reserve + EMA_ALPHA * observed_extra
         floor_scale = (1.0 - EMA_ALPHA) * floor_scale + EMA_ALPHA * observed_scale
@@ -445,17 +457,17 @@ def make_figure(project_root: Path, prediction_rows: List[dict], budget_rows: Li
     fig.subplots_adjust(left=0.09, right=0.99, bottom=0.24, top=0.88, wspace=0.30)
     error_data = [
         [x["absolute_error_s"] for x in prediction_rows if x["method"] == method]
-        for method in METHODS
+        for method in PLOT_METHODS
     ]
     boxes = ax_error.boxplot(error_data, patch_artist=True, showfliers=False, widths=0.62)
-    for method, patch in zip(METHODS, boxes["boxes"]):
+    for method, patch in zip(PLOT_METHODS, boxes["boxes"]):
         patch.set_facecolor(colors[method])
         patch.set_alpha(0.75)
         patch.set_edgecolor("#26384A")
     for line in boxes["medians"]:
         line.set_color("#172B45")
         line.set_linewidth(1.2)
-    ax_error.set_xticks(range(1, len(METHODS) + 1), [labels[x] for x in METHODS])
+    ax_error.set_xticks(range(1, len(PLOT_METHODS) + 1), [labels[x] for x in PLOT_METHODS])
     ax_error.set_ylabel("Absolute action-time error (s)")
     ax_error.set_title("(a) Leave-one-run-out prediction")
     ax_error.grid(axis="y", color="#D7DEE5", linewidth=0.6)
@@ -464,12 +476,12 @@ def make_figure(project_root: Path, prediction_rows: List[dict], budget_rows: Li
     fractions = BUDGET_FRACTIONS
     x_positions = list(range(len(fractions)))
     width = 0.18
-    for method_index, method in enumerate(METHODS):
+    for method_index, method in enumerate(PLOT_METHODS):
         means = []
         for fraction in fractions:
             entries = [x for x in budget_rows if x["method"] == method and x["budget_fraction_of_lower_full_trace"] == fraction]
             means.append(statistics.mean(x["admitted_observations"] for x in entries))
-        offsets = [x + (method_index - (len(METHODS) - 1) / 2.0) * width for x in x_positions]
+        offsets = [x + (method_index - (len(PLOT_METHODS) - 1) / 2.0) * width for x in x_positions]
         ax_budget.bar(offsets, means, width=width, color=colors[method], label=labels[method])
     ax_budget.set_xticks(x_positions, ["30%", "50%", "70%"])
     ax_budget.set_xlabel("Common execution-time budget")
