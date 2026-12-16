@@ -81,10 +81,11 @@ def main():
         ax.set_ylim(0, max(cap, *(group[m]["motion_s"] for m in modes)) * 1.18)
         for i, mode in enumerate(modes):
             r = group[mode]
-            ax.annotate(str(r["active_observations"]) + " views", (i, r["motion_s"]),
+            ax.annotate(str(r["active_observations"]) + " views", (i, max(cap, r["motion_s"])),
                         xytext=(0, 3), textcoords="offset points", ha="center", fontsize=7)
     save(fig, "online_budget")
 
 
 if __name__ == "__main__":
     main()
+
