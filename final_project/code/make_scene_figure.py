@@ -30,7 +30,10 @@ def main():
         assert provenance['run_id'] == row['run_id']
         traj = args.evidence/row['run_id']/'camera_trajectory.csv'
         assert hashlib.sha256(traj.read_bytes()).hexdigest() == provenance['trajectory_sha256']
-        axes[i,0].imshow(Image.open(image)); axes[i,0].axis('off')
+        overview = Image.open(image)
+        # Common crop of the raw 960 x 540 render, showing the workcell.
+        assert overview.size == (960, 540)
+        axes[i,0].imshow(overview.crop((245, 175, 690, 520))); axes[i,0].axis('off')
         axes[i,0].set_title(obj.title()+' | restored recorded pose', fontsize=9)
         with traj.open(newline='') as f:
             samples = list(csv.DictReader(f))
