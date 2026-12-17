@@ -48,7 +48,7 @@ def main():
         fig.savefig(figdir/('repeats.'+ext), bbox_inches='tight', pad_inches=.04)
     plt.close(fig)
     lines = [r'\begin{table*}[t]', r'\centering\small',
-             r'\caption{Three serial timing repeats per condition. Motion and depth are mean $\pm$ sample standard deviation. Over counts runs with any motion-cap overrun. Changed counts risk-aware gate decisions differing from the point-only decision on the same observed state.}',
+             r'\caption{Three serial timing repeats per condition. Motion and depth are mean $\pm$ sample standard deviation. Over counts runs with any motion-cap overrun. Coverage is the fraction of target depth pixels with a valid prediction.}',
              r'\label{tab:repeats}', r'\setlength{\tabcolsep}{4pt}',
              r'\begin{tabular}{@{}llrrrrrr@{}}', r'\toprule',
              r'Object & Gate & Cap (s) & Motion (s) & Over & Views & RMSE (mm) & Cov. \\', r'\midrule']
