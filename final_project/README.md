@@ -38,3 +38,21 @@ The `p22_budget_hooks.patch` file documents the hooks against the pinned lab
 integration. It is not a patch against the upstream ObjSplat repository.
 The code does not reproduce the complete simulator from this repository alone.
 
+
+## Risk-weight and repeated-run analysis
+
+The additional analysis scripts in `code/` verify exported run ledgers and
+summarize the predeclared three-cap, three-repeat protocol. They do not
+launch Isaac Sim. The course evidence package supplies the compact inputs.
+
+```text
+python code/risk_sweep.py --project-root . --output path/to/sweep
+python code/analyze_repeats.py --evidence path/to/evidence_export --output path/to/analysis
+python code/make_repeat_figures.py --evidence path/to/evidence_export --analysis path/to/analysis --paper path/to/paper --truth path/to/evidence_export/ground_truth
+python code/make_scene_figure.py --scene path/to/scene --evidence path/to/evidence_export --output path/to/paper/figures
+```
+
+Repeated runs share a fixed seed and are timing repeats. The margin decision
+count compares the observed gate to its point-only alternative on the same
+state. It does not simulate the subsequent counterfactual trajectory. The
+motion budget excludes sensing, planning and mapping. No hard cap is guaranteed.
