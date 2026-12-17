@@ -47,7 +47,7 @@ launch Isaac Sim. The course evidence package supplies the compact inputs.
 
 ```text
 python code/risk_sweep.py --project-root . --output path/to/sweep
-python code/analyze_repeats.py --evidence path/to/evidence_export --output path/to/analysis
+python code/analyze_repeats.py --evidence path/to/evidence_export --output path/to/analysis --calibration path/to/frozen_calibration.json
 python code/make_repeat_figures.py --evidence path/to/evidence_export --analysis path/to/analysis --paper path/to/paper --truth path/to/evidence_export/ground_truth
 python code/make_scene_figure.py --scene path/to/scene --evidence path/to/evidence_export --output path/to/paper/figures
 ```
